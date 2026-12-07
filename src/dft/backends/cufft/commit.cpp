@@ -26,6 +26,7 @@
 #include <array>
 #include <algorithm>
 #include <optional>
+#include <vector>
 
 #include "oneapi/math/exceptions.hpp"
 
@@ -160,73 +161,87 @@ public:
         offset_bwd_in = stride_vecs.offset_bwd_in;
         offset_bwd_out = stride_vecs.offset_bwd_out;
 
-        // cufft ignores the first value in inembed and onembed, so there is no harm in putting offset there
-        auto a_min = std::min_element(stride_vecs.vec_a.begin() + 1, stride_vecs.vec_a.end());
-        auto b_min = std::min_element(stride_vecs.vec_b.begin() + 1, stride_vecs.vec_b.end());
+        // cuFFT describes the layout with n, inembed/onembed and istride/ostride, where the dimensions are
+        // ordered from the outermost (largest stride) to the innermost (smallest stride) one. Sort the
+        // dimensions accordingly. The stride of a dimension with extent 1 never affects addressing, so it
+        // can tie with the stride of a neighbouring dimension (e.g. strides {0,1,1} for sizes {3,1}, {1,3}
+        // or {1,1,3}). Ties are resolved by putting the dimension with the larger extent outermost, so that
+        // the unit extent dimensions are the innermost ones and the cuFFT layout stays valid. Remaining ties
+        // keep the original order. See issue #631.
+        // vec[i] is the stride of dimension i - 1 (vec[0] is the offset), whose extent is n_copy[i - 1].
+        // cufft ignores the first value in inembed and onembed, so there is no harm in putting offset there.
+        std::array<int, max_supported_dims> order{ 0, 1, 2 };
+        std::stable_sort(order.begin(), order.begin() + rank, [&](int x, int y) {
+            if (stride_vecs.vec_a[x + 1] != stride_vecs.vec_a[y + 1]) {
+                return stride_vecs.vec_a[x + 1] > stride_vecs.vec_a[y + 1];
+            }
+            if (stride_vecs.vec_b[x + 1] != stride_vecs.vec_b[y + 1]) {
+                return stride_vecs.vec_b[x + 1] > stride_vecs.vec_b[y + 1];
+            }
+            return n_copy[x] > n_copy[y];
+        });
         if constexpr (dom == dft::domain::REAL) {
-            if ((a_min != stride_vecs.vec_a.begin() + rank) ||
-                (b_min != stride_vecs.vec_b.begin() + rank)) {
+            if (order[rank - 1] != rank - 1) {
                 throw math::unimplemented(
                     "dft/backends/cufft", __FUNCTION__,
                     "cufft requires the last stride to be the the smallest one for real transforms!");
             }
         }
-        else {
-            if (a_min - stride_vecs.vec_a.begin() != b_min - stride_vecs.vec_b.begin()) {
+        for (int i = 0; i + 1 < rank; i++) {
+            // The dimensions are sorted by the first set of strides, so the second set has to agree.
+            if (stride_vecs.vec_b[order[i] + 1] < stride_vecs.vec_b[order[i + 1] + 1]) {
                 throw math::unimplemented(
                     "dft/backends/cufft", __FUNCTION__,
                     "cufft requires that if ordered by stride length, the order of strides is the same for input/output or fwd/bwd strides!");
             }
         }
-        const int a_stride = static_cast<int>(*a_min);
-        const int b_stride = static_cast<int>(*b_min);
-        // Record the position of the smallest stride before erasing, since
-        // erase() invalidates a_min (and any iterator after it).
-        const auto a_min_pos = a_min - stride_vecs.vec_a.begin();
-        stride_vecs.vec_a.erase(a_min);
-        stride_vecs.vec_b.erase(b_min);
+        const int a_stride = static_cast<int>(stride_vecs.vec_a[order[rank - 1] + 1]);
+        const int b_stride = static_cast<int>(stride_vecs.vec_b[order[rank - 1] + 1]);
+        if (a_stride <= 0 || b_stride <= 0) {
+            throw math::unimplemented("dft/backends/cufft", __FUNCTION__,
+                                      "cufft requires the smallest stride to be positive!");
+        }
         int fwd_istride = a_stride;
         int fwd_ostride = b_stride;
         int bwd_istride =
             stride_api_choice == dft::detail::stride_api::FB_STRIDES ? b_stride : a_stride;
         int bwd_ostride =
             stride_api_choice == dft::detail::stride_api::FB_STRIDES ? a_stride : b_stride;
-        if (a_min_pos != rank) {
-            // swap dimensions to have the last one have the smallest stride
-            std::swap(n_copy[a_min_pos - 1], n_copy[rank - 1]);
-        }
-        for (int i = 1; i < rank; i++) {
-            if ((stride_vecs.vec_a[i] % a_stride != 0) || (stride_vecs.vec_b[i] % b_stride != 0)) {
+
+        // Permute the extents, and convert the strides to the embedded sizes cuFFT expects:
+        // embed[j] = stride of the dimension j - 1 / stride of the dimension j, in units of the smallest stride.
+        std::array<int, max_supported_dims> n_sorted;
+        std::vector<int> embed_a(rank), embed_b(rank);
+        embed_a[0] = static_cast<int>(stride_vecs.vec_a[0]);
+        embed_b[0] = static_cast<int>(stride_vecs.vec_b[0]);
+        int prev_a = 0,
+            prev_b = 0; // strides of the previous (outer) dimension in units of a/b_stride
+        for (int j = 0; j < rank; j++) {
+            const auto stride_a = static_cast<int>(stride_vecs.vec_a[order[j] + 1]);
+            const auto stride_b = static_cast<int>(stride_vecs.vec_b[order[j] + 1]);
+            if ((stride_a % a_stride != 0) || (stride_b % b_stride != 0)) {
                 throw math::unimplemented(
                     "dft/backends/cufft", __FUNCTION__,
                     "cufft requires a stride to be divisible by all smaller strides!");
             }
-            stride_vecs.vec_a[i] /= a_stride;
-            stride_vecs.vec_b[i] /= b_stride;
+            n_sorted[j] = n_copy[order[j]];
+            const int cur_a = stride_a / a_stride;
+            const int cur_b = stride_b / b_stride;
+            if (j > 0) {
+                if ((prev_a % cur_a != 0) || (prev_b % cur_b != 0)) {
+                    throw math::unimplemented(
+                        "dft/backends/cufft", __FUNCTION__,
+                        "cufft requires a stride to be divisible by all smaller strides!");
+                }
+                embed_a[j] = prev_a / cur_a;
+                embed_b[j] = prev_b / cur_b;
+            }
+            prev_a = cur_a;
+            prev_b = cur_b;
         }
-        if (rank > 2) {
-            if (stride_vecs.vec_a[1] > stride_vecs.vec_a[2] &&
-                stride_vecs.vec_b[1] < stride_vecs.vec_b[2]) {
-                throw math::unimplemented(
-                    "dft/backends/cufft", __FUNCTION__,
-                    "cufft requires that if ordered by stride length, the order of strides is the same for input and output strides!");
-            }
-            else if (stride_vecs.vec_a[1] < stride_vecs.vec_a[2] &&
-                     stride_vecs.vec_b[1] < stride_vecs.vec_b[2]) {
-                // swap dimensions to have the first one have the biggest stride
-                std::swap(stride_vecs.vec_a[1], stride_vecs.vec_a[2]);
-                std::swap(stride_vecs.vec_b[1], stride_vecs.vec_b[2]);
-                std::swap(n_copy[0], n_copy[1]);
-            }
-            if ((stride_vecs.vec_a[1] % stride_vecs.vec_a[2] != 0) ||
-                (stride_vecs.vec_b[1] % stride_vecs.vec_b[2] != 0)) {
-                throw math::unimplemented(
-                    "dft/backends/cufft", __FUNCTION__,
-                    "cufft requires a stride to be divisible by all smaller strides!");
-            }
-            stride_vecs.vec_a[1] /= stride_vecs.vec_a[2];
-            stride_vecs.vec_b[1] /= stride_vecs.vec_b[2];
-        }
+        n_copy = n_sorted;
+        stride_vecs.vec_a = embed_a;
+        stride_vecs.vec_b = embed_b;
         const int batch = static_cast<int>(config_values.number_of_transforms);
         const int fwd_dist = static_cast<int>(config_values.fwd_dist);
         const int bwd_dist = static_cast<int>(config_values.bwd_dist);
