@@ -39,6 +39,15 @@ include(FindPackageHandleStandardArgs)
 
 if(NOT TARGET ONEMATH::cuBLAS::cuBLAS)
   add_library(ONEMATH::cuBLAS::cuBLAS SHARED IMPORTED)
+  if(WIN32)
+    set_target_properties(ONEMATH::cuBLAS::cuBLAS PROPERTIES
+        IMPORTED_IMPLIB ${CUDA_cublas_LIBRARY}
+    )
+  else()
+    set_target_properties(ONEMATH::cuBLAS::cuBLAS PROPERTIES
+        IMPORTED_LOCATION ${CUDA_cublas_LIBRARY}
+    )
+  endif()
   if(USE_ADD_SYCL_TO_TARGET_INTEGRATION)
     find_package_handle_standard_args(cuBLAS
         REQUIRED_VARS
@@ -49,7 +58,6 @@ if(NOT TARGET ONEMATH::cuBLAS::cuBLAS)
 	  CUDA_CUDA_LIBRARY
     )
     set_target_properties(ONEMATH::cuBLAS::cuBLAS PROPERTIES
-        IMPORTED_LOCATION ${CUDA_cublas_LIBRARY}
         INTERFACE_INCLUDE_DIRECTORIES "${CUDA_TOOLKIT_INCLUDE}"
         INTERFACE_LINK_LIBRARIES "Threads::Threads;${CUDA_LIBRARIES};${CUDA_CUDART_LIBRARY};${CUDA_CUDA_LIBRARY}"
     )
@@ -63,7 +71,6 @@ if(NOT TARGET ONEMATH::cuBLAS::cuBLAS)
           OPENCL_INCLUDE_DIR
     )
     set_target_properties(ONEMATH::cuBLAS::cuBLAS PROPERTIES
-        IMPORTED_LOCATION ${CUDA_cublas_LIBRARY}
         INTERFACE_INCLUDE_DIRECTORIES "${OPENCL_INCLUDE_DIR};${CUDA_TOOLKIT_INCLUDE}"
         INTERFACE_LINK_LIBRARIES "Threads::Threads;${CUDA_CUDA_LIBRARY};${CUDA_LIBRARIES}"
     )

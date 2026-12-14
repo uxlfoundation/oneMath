@@ -27,6 +27,7 @@
 #include <cstdint>
 #include <string>
 #include "oneapi/math/types.hpp"
+#include "oneapi/math/detail/export.hpp"
 
 namespace oneapi {
 namespace math {

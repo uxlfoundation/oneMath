@@ -21,7 +21,7 @@
 
 #define WRAPPER_VERSION 2
 
-extern "C" blas_function_table_t onemath_blas_table = {
+extern "C" ONEMATH_EXPORT blas_function_table_t onemath_blas_table = {
     WRAPPER_VERSION,
     oneapi::math::blas::cublas::column_major::asum,
     oneapi::math::blas::cublas::column_major::asum,

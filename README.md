@@ -428,7 +428,7 @@ Supported compilers include:
     </thead>
     <tbody>
         <tr>
-            <td rowspan=3 align="center">BLAS</td>
+            <td rowspan=4 align="center">BLAS</td>
             <td rowspan=2 align="center">x86 CPU</td>
             <td align="center">Intel(R) oneMKL</td>
             <td align="center">Intel DPC++</td>
@@ -443,6 +443,12 @@ Supported compilers include:
             <td align="center">Intel GPU</td>
             <td align="center">Intel(R) oneMKL</td>
             <td align="center">Intel DPC++</td>
+            <td align="center">Dynamic, Static</td>
+        </tr>
+        <tr>
+            <td align="center">Nvidia GPU</td>
+            <td align="center">NVIDIA cuBLAS</td>
+            <td align="center">Open DPC++</td>
             <td align="center">Dynamic, Static</td>
         </tr>
         <tr>
@@ -558,7 +564,7 @@ Intel GPU | Microsoft Windows* 11
         </tr>
     </thead>
     <tbody>
-        <td rowspan=5> Linux*/Windows* </td>
+        <td rowspan=6> Linux*/Windows* </td>
         <td rowspan=2> x86 CPU </td>
         <td> Intel(R) oneAPI DPC++ Compiler <br> or <br> oneAPI DPC++ Compiler </td>
         <tr>
@@ -572,9 +578,13 @@ Intel GPU | Microsoft Windows* 11
         <tr>
             <td> Intel(R) oneAPI Math Kernel Library </td>
         </tr>
+        <tr>
+        <td> NVIDIA GPU </td>
+        <td> oneAPI DPC++ Compiler <br> with CUDA backend and dependencies </td>
+        </tr>
         <td rowspan=2> Linux* only </td>
         <td> NVIDIA GPU </td>
-        <td> oneAPI DPC++ Compiler <br> or <br> AdaptiveCpp with CUDA backend and dependencies </td>
+        <td> AdaptiveCpp with CUDA backend and dependencies </td>
         <tr>
             <td> AMD GPU </td>
             <td> oneAPI DPC++ Compiler <br> or <br> AdaptiveCpp with ROCm backend and dependencies </td>
