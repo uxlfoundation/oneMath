@@ -40,7 +40,7 @@ if(ENABLE_ARMPL_BACKEND AND UNIX)
   add_subdirectory(armpl)
 endif()
 
-if(ENABLE_CUBLAS_BACKEND AND UNIX)
+if(ENABLE_CUBLAS_BACKEND)
   add_subdirectory(cublas)
 endif()
 
