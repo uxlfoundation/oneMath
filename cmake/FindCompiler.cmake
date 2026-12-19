@@ -19,8 +19,15 @@
 
 include_guard()
 include(CheckCXXCompilerFlag)
+include(CMakePushCheckState)
 include(FindPackageHandleStandardArgs)
+# Objects compiled with -fsycl need -fsycl to link too
+cmake_push_check_state()
+if(UNIX)
+  set(CMAKE_REQUIRED_LINK_OPTIONS -fsycl)
+endif()
 check_cxx_compiler_flag("-fsycl" is_dpcpp)
+cmake_pop_check_state()
 
 if(is_dpcpp)
   # Workaround for internal compiler error during linking if -fsycl is used
@@ -42,7 +49,10 @@ if(is_dpcpp)
     set(UNIX_INTERFACE_COMPILE_OPTIONS -fsycl)
     set(UNIX_INTERFACE_LINK_OPTIONS -fsycl)
     # Check if the Nvidia target is supported. PortFFT uses this for choosing default configuration.
+    cmake_push_check_state()
+    set(CMAKE_REQUIRED_LINK_OPTIONS -fsycl -fsycl-targets=nvptx64-nvidia-cuda)
     check_cxx_compiler_flag("-fsycl -fsycl-targets=nvptx64-nvidia-cuda" dpcpp_supports_nvptx64)
+    cmake_pop_check_state()
 
     if(ENABLE_CURAND_BACKEND OR ENABLE_CUSOLVER_BACKEND OR ENABLE_CUSPARSE_BACKEND)
       list(APPEND UNIX_INTERFACE_COMPILE_OPTIONS
