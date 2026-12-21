@@ -22,10 +22,10 @@
 
 // Deprecated header is planned to be removed late 2025.
 #pragma message( \
-    "Header `oneapi/mkl/rng/device.hpp` is deprecated, please use `oneapi/math/rng/math.hpp` instead")
+    "Header `oneapi/mkl/rng/device.hpp` is deprecated, please use `oneapi/math/rng/device.hpp` instead")
 
 #include "oneapi/math/rng/device.hpp"
 
-#include "namespace_alias.hpp"
+#include "oneapi/mkl/namespace_alias.hpp"
 
 #endif // ONEMATH_MKL_RNG_DEVICE_HPP
