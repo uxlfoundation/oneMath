@@ -1,15 +1,11 @@
 oneAPI Math Library (oneMath)
 
-This file contains the list of third party software (“third party programs”)
-contained in the Intel software and their required notices and/or license terms.
-This third party software, even if included with the distribution of the Intel
-software, may be governed by separate license terms, including without limitation,
-third party license terms, other Intel software license terms, and open source
-software license terms. These separate license terms govern your use of the third
-party programs as set forth in the “third-party-programs-binary.txt” or other similarly-named text file.
+Third-party notices
+===================
 
-
-Third party programs and their corresponding required notices and/or license terms are listed below.
+This file lists third-party software included in oneMath and its required
+copyright notices and license terms. These components may be governed by
+separate license terms, reproduced below.
 
 --------------------------------------------------------------
 1. rocRAND backend files
