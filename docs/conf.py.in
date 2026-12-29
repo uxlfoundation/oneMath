@@ -20,8 +20,8 @@
 # -- Project information -----------------------------------------------------
 
 project = 'oneMath'
-copyright = '2020-2022, Intel Corporation'
-author = 'Intel Corporation'
+copyright = '2020-2022, Contributors to the oneMath project'
+author = 'Contributors to the oneMath project'
 
 # The short X.Y version
 version = ''
@@ -100,7 +100,10 @@ html_theme_options = {
 'use_issues_button': True,
 'use_edit_page_button': True,
 'repository_branch': 'develop',
-'extra_footer': '<p align="right"><a href="https://www.intel.com/content/www/us/en/privacy/intel-cookie-notice.html">Cookies</a></p>',
+'extra_footer': (
+    '<p align="right"><a href="https://jointdevelopment.org/policies/terms/">'
+    'Privacy Policy and Terms of Use</a></p>'
+),
 'navigation_with_keys': False,
 }
 

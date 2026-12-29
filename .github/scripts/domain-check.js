@@ -6,10 +6,11 @@
 // Given a domain name and set of files, return true if the domain should be
 // tested
 function matchesPattern(domain, filePaths) {
-  // filter files that end in .md
+  // Filter documentation and third-party notices.
   filePaths = filePaths.filter(
     (filePath) =>
       !filePath.endsWith(".md") &&
+      filePath !== "NOTICE" &&
       !filePath.startsWith("docs/") &&
       !filePath.startsWith("third-party-programs/"),
   );
@@ -134,6 +135,16 @@ test_patterns = [
     domain: "dft",
     files: ["third-party-programs/dft/dft.rst"],
     expected: false,
+  },
+  {
+    domain: "rng",
+    files: ["NOTICE"],
+    expected: false,
+  },
+  {
+    domain: "rng",
+    files: ["NOTICE", "src/rng/example_rng.cpp"],
+    expected: true,
   },
 ];
 
